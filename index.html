@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="cnr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Srećan rođendan, Rijana</title>
+  <style>
+    :root {
+      --burgundy-deep: #2a0207;
+      --burgundy-dark: #4f0710;
+      --burgundy: #8b0f1c;
+      --burgundy-bright: #b91c2e;
+      --rose-gold: #f4d3d9;
+      --cream: #fff7f8;
+      --glass: rgba(34, 4, 9, 0.84);
+      --border: rgba(244, 211, 217, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(185, 28, 46, 0.55), transparent 50%),
+        radial-gradient(circle at 80% 15%, rgba(139, 15, 28, 0.45), transparent 55%),
+        linear-gradient(170deg, var(--burgundy-deep) 0%, var(--burgundy-dark) 55%, #1d0104 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* قلوب نازلة على الخفيف */
+    #hearts-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .falling-heart {
+      position: absolute;
+      top: -40px;
+      font-size: var(--h-size, 18px);
+      opacity: 0;
+      animation: heartFall var(--h-dur, 9s) linear infinite;
+      animation-delay: var(--h-delay, 0s);
+    }
+
+    @keyframes heartFall {
+      0% {
+        transform: translate3d(0, -10vh, 0) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.45;
+      }
+      85% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: translate3d(var(--h-drift, 30px), 108vh, 0) rotate(25deg);
+        opacity: 0;
+      }
+    }
+
+    /* شاشة القفل */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at top, rgba(139, 15, 28, 0.72), rgba(26, 2, 5, 0.96) 72%);
+      transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #lock-screen.dismissed {
+      opacity: 0;
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 38px 28px;
+      text-align: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+    }
+
+    .lock-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(185, 28, 46, 0.28);
+      border: 1px solid var(--border);
+      color: var(--rose-gold);
+      font-size: 0.85rem;
+      margin-bottom: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .lock-card h1 {
+      font-size: 1.85rem;
+      color: var(--rose-gold);
+      margin-bottom: 10px;
+    }
+
+    .lock-card p {
+      font-size: 0.98rem;
+      line-height: 1.6;
+      opacity: 0.9;
+      margin-bottom: 22px;
+    }
+
+    .lock-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #code-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(244, 211, 217, 0.35);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream);
+      font-size: 1.02rem;
+      text-align: center;
+      outline: none;
+    }
+
+    #code-input:focus {
+      border-color: var(--rose-gold);
+      box-shadow: 0 0 0 3px rgba(185, 28, 46, 0.3);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy));
+      color: var(--cream);
+      box-shadow: 0 12px 28px rgba(139, 15, 28, 0.55);
+    }
+
+    #error-msg {
+      min-height: 58px;
+      margin-top: 14px;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #ffcbd5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .laugh-emojis {
+      font-size: 1.7rem;
+      letter-spacing: 6px;
+    }
+
+    .shake {
+      animation: shakeCard 0.38s ease;
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    /* طبقة الورود */
+    #rose-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .rose {
+      position: absolute;
+      font-size: var(--size, 44px);
+      transform: translate(-50%, -50%) scale(0);
+      animation: roseBloom var(--dur, 2.3s) ease-out forwards;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.4));
+    }
+
+    @keyframes roseBloom {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.1) rotate(var(--rot-start, -20deg));
+      }
+      45% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.25) rotate(var(--rot-mid, 12deg));
+      }
+      100% {
+        opacity: 0.92;
+        transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 90px))) scale(1) rotate(var(--rot-end, 35deg));
+      }
+    }
+
+    /* صفحة الرسالة */
+    #gift-content {
+      position: relative;
+      z-index: 10;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 56px 20px 115px;
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.95s ease 0.75s, transform 0.95s ease 0.75s;
+    }
+
+    #gift-content.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .page-hidden {
+      display: none !important;
+    }
+
+    .hero-letter {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 40px 30px;
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.5);
+      margin-bottom: 28px;
+    }
+
+    .hero-letter .tag {
+      display: inline-block;
+      color: var(--rose-gold);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+      opacity: 0.92;
+    }
+
+    .hero-letter h2 {
+      font-size: clamp(1.9rem, 4vw, 2.6rem);
+      color: var(--rose-gold);
+      margin-bottom: 22px;
+      line-height: 1.2;
+    }
+
+    .hero-letter p {
+      font-size: 1.08rem;
+      line-height: 1.88;
+      margin-bottom: 18px;
+      color: var(--cream);
+    }
+
+    .signature {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--rose-gold);
+      font-weight: 600;
+    }
+
+    .next-page-btn {
+      width: 100%;
+      padding: 18px 24px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy));
+      color: var(--cream);
+      font-size: 1.15rem;
+      box-shadow: 0 14px 32px rgba(139, 15, 28, 0.48);
+    }
+
+    /* صفحة الصور المستقلة */
+    #photos-page {
+      position: relative;
+      z-index: 10;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 44px 20px 120px;
+    }
+
+    .photos-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .btn-secondary {
+      background: rgba(28, 3, 7, 0.9);
+      color: var(--rose-gold);
+      border: 1px solid var(--border);
+      padding: 13px 20px;
+      border-radius: 16px;
+    }
+
+    .btn-song {
+      background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy));
+      color: var(--cream);
+      padding: 14px 24px;
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(139, 15, 28, 0.5);
+    }
+
+    #song-box {
+      display: none;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      margin-bottom: 26px;
+    }
+
+    #song-box.open {
+      display: block;
+      animation: fadePanel 0.35s ease;
+    }
+
+    @keyframes fadePanel {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .song-link {
+      display: inline-block;
+      margin-top: 12px;
+      text-decoration: none;
+      background: linear-gradient(135deg, var(--burgundy-bright), var(--burgundy));
+      color: var(--cream);
+      padding: 12px 22px;
+      border-radius: 14px;
+      font-weight: 600;
+    }
+
+    /* كولاج عشوائي متداخل ومائل */
+    .collage-stage {
+      position: relative;
+      min-height: 690px;
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 28px;
+      background: rgba(25, 2, 6, 0.35);
+      border: 1px solid rgba(244, 211, 217, 0.14);
+      overflow: hidden;
+    }
+
+    .polaroid {
+      position: absolute;
+      width: clamp(190px, 31vw, 275px);
+      background: #fff4f6;
+      color: #2b060c;
+      padding: 10px 10px 14px;
+      border-radius: 12px;
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      user-select: none;
+    }
+
+    .polaroid img {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      border-radius: 7px;
+      display: block;
+      background: #3d0912;
+    }
+
+    .polaroid .caption {
+      margin-top: 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .polaroid:hover {
+      transform: translate(var(--x, 0px), var(--y, 0px)) rotate(0deg) scale(1.04) !important;
+      z-index: 25 !important;
+    }
+
+    .polaroid.active {
+      transform: translate(var(--x, 0px), var(--y, 0px)) rotate(0deg) scale(1.08);
+      box-shadow: 0 30px 65px rgba(0, 0, 0, 0.75);
+    }
+
+    /* مواقع وزوايا عشوائية متداخلة */
+    .p1 {
+      left: 6%;
+      top: 4%;
+      --x: 0px;
+      --y: 0px;
+      transform: rotate(-8deg);
+      z-index: 2;
+    }
+
+    .p2 {
+      left: 34%;
+      top: 16%;
+      --x: 0px;
+      --y: 0px;
+      transform: rotate(7deg);
+      z-index: 4;
+    }
+
+    .p3 {
+      right: 6%;
+      top: 6%;
+      --x: 0px;
+      --y: 0px;
+      transform: rotate(-5deg);
+      z-index: 3;
+    }
+
+    .p4 {
+      left: 19%;
+      top: 44%;
+      --x: 0px;
+      --y: 0px;
+      transform: rotate(10deg);
+      z-index: 5;
+    }
+
+    @media (max-width: 680px) {
+      .collage-stage {
+        min-height: 780px;
+      }
+
+      .polaroid {
+        width: 58vw;
+      }
+
+      .p1 { left: 4%; top: 3%; transform: rotate(-6deg); }
+      .p2 { right: 4%; left: auto; top: 20%; transform: rotate(7deg); }
+      .p3 { left: 7%; top: 42%; transform: rotate(-5deg); }
+      .p4 { right: 5%; left: auto; top: 61%; transform: rotate(8deg); }
+    }
+
+    /* زر التحكم بالصوت */
+    #audio-toggle {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      background: rgba(28, 3, 7, 0.92);
+      color: var(--rose-gold);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <!-- قلوب نازلة على الخفيف -->
+  <div id="hearts-layer" aria-hidden="true"></div>
+
+  <!-- شاشة القفل -->
+  <section id="lock-screen" aria-label="Zaključano">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-badge">Bordo • Posebno izdanje</div>
+      <h1>Tajni kod</h1>
+      <p>Upiši našu šifru da ukloniš ekran, pokreneš muziku i otvoriš ruže.</p>
+      <form class="lock-form" id="unlock-form">
+        <input
+          id="code-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Unesi kod..."
+          required
+        />
+        <button class="btn-primary" type="submit">Otključaj poklon</button>
+      </form>
+      <div id="error-msg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- طبقة الورود -->
+  <div id="rose-layer" aria-hidden="true"></div>
+
+  <!-- الصفحة الأولى: الرسالة -->
+  <main id="gift-content">
+    <article class="hero-letter">
+      <div class="tag">Bijelo Polje • Rođendansko pismo</div>
+      <h2>Srećan rođendan, Rijana</h2>
+
+      <p>
+        Prije svega, dugujem ti najiskrenije izvinjenje što sam nestao ovako dugo i iznenada, bez
+        riječi, i što sam ugasio i obrisao svoje naloge. Nije bilo zato što mi nisi značila —
+        naprotiv. Prošao sam kroz jako mračne i teške dane, fazu u kojoj sam osjećao gađenje i
+        mržnju prema sebi, prema svom stanju i prema životu. U takvom mraku čovjek ponekad zatvori
+        sva vrata da ne bi povukao druge sa sobom, i žao mi je što je ta tišina pala baš na tebe.
+      </p>
+
+      <p>
+        Ali čak i u najtežim trenucima, ostala si u mojim mislima kao neko poseban — moj „special
+        girl“, „princess girl“, „Sleeping Beauty“ i djevojka iz mojih snova. Sjećam se svega,
+        svakog detalja i svakog slova. U danima kad bih završio s poslom, jedva sam čekao da padne
+        noć samo da pričam s tobom — jer je svako tvoje slovo za mene značilo čitav svijet.
+      </p>
+
+      <p>
+        Uvijek sam volio tvoje bijelo, nježno i toplo srce, naša mala zadirkivanja oko „baby shark“,
+        i tvoje obećanje da ćeš mi napraviti palačinke kad se konačno sretnemo. Taj mali detalj mi
+        i danas izmami osmijeh jer pokazuje koliko si draga i iskrena.
+      </p>
+
+      <p>
+        Nikada neću zaboraviti priče o kući tvoje bake uz more, plažu i tvoje prijateljice, ni
+        tvoju sestru Lejlu, ni naše noćne razgovore o „The Vampire Diaries“, filmovima iz
+        devedesetih i svemu što smo zajedno dijelili.
+      </p>
+
+      <p>
+        Znam da si obećala da ćeš doći u Tunis, a ja sam ti obećao da ćemo se na kraju sresti.
+        Koliko god da prođe dana, godina i vremena, vjerujem da ćemo se sresti — jer u ovom
+        svemiru ništa nije puka slučajnost. Sve ima svoj razlog. Razlog što smo se slučajno
+        našli i počeli pričati svaki dan jeste to da nas sudbina, kad tad, vodi ka konačnom susretu.
+      </p>
+
+      <p>
+        Na tvoj rođendan želim ti mir, zdravlje, osmijeh i da ti se ostvari svaka lijepa želja.
+      </p>
+
+      <div class="signature">
+        — Uvijek tvoj, sa zahvalnošću, uspomenama i nadom u susret
+      </div>
+    </article>
+
+    <button class="next-page-btn" id="go-photos" type="button">📷 Slike</button>
+  </main>
+
+  <!-- الصفحة الثانية: الصور العشوائية المتداخلة -->
+  <section id="photos-page" class="page-hidden" aria-label="Slike">
+    <div class="photos-topbar">
+      <button class="btn-secondary" id="back-letter" type="button">← Nazad</button>
+      <button class="btn-song" id="open-song-btn" type="button">🎵 Tvoja omiljena pjesma</button>
+    </div>
+
+    <div id="song-box">
+      <p>Otvori svoju pjesmu na YouTubeu:</p>
+      <a
+        class="song-link"
+        href="https://www.youtube.com/watch?v=tLNOce4Y4uc"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Pusti na YouTubeu
+      </a>
+    </div>
+
+    <div class="collage-stage" id="collage-stage">
+      <figure class="polaroid p1" data-rot="-8deg">
+        <img src="photo1.jpg" alt="Uspomena 1" />
+        <figcaption class="caption">Uspomena 1</figcaption>
+      </figure>
+      <figure class="polaroid p2" data-rot="7deg">
+        <img src="photo2.jpg" alt="Uspomena 2" />
+        <figcaption class="caption">Uspomena 2</figcaption>
+      </figure>
+      <figure class="polaroid p3" data-rot="-5deg">
+        <img src="photo3.jpg" alt="Uspomena 3" />
+        <figcaption class="caption">Uspomena 3</figcaption>
+      </figure>
+      <figure class="polaroid p4" data-rot="10deg">
+        <img src="photo4.jpg" alt="Uspomena 4" />
+        <figcaption class="caption">Uspomena 4</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ملف الموسيقى: غيّر music.mp3 إلى اسم أغنيتك لاحقاً -->
+  <audio id="bg-music" src="music.mp3" loop preload="auto"></audio>
+  <button id="audio-toggle" type="button">🔊 Muzika</button>
+
+  <script>
+    const SECRET_CODE = "baby shark";
+    const lockScreen = document.getElementById("lock-screen");
+    const lockCard = document.getElementById("lock-card");
+    const unlockForm = document.getElementById("unlock-form");
+    const codeInput = document.getElementById("code-input");
+    const errorMsg = document.getElementById("error-msg");
+    const roseLayer = document.getElementById("rose-layer");
+    const heartsLayer = document.getElementById("hearts-layer");
+    const giftContent = document.getElementById("gift-content");
+    const photosPage = document.getElementById("photos-page");
+    const goPhotosBtn = document.getElementById("go-photos");
+    const backLetterBtn = document.getElementById("back-letter");
+    const openSongBtn = document.getElementById("open-song-btn");
+    const songBox = document.getElementById("song-box");
+    const bgMusic = document.getElementById("bg-music");
+    const audioToggle = document.getElementById("audio-toggle");
+    const polaroids = Array.from(document.querySelectorAll(".polaroid"));
+
+    let topZ = 10;
+
+    function spawnGentleHearts() {
+      const count = 18;
+      const glyphs = ["♥", "♡", "❤"];
+
+      for (let i = 0; i < count; i++) {
+        const h = document.createElement("span");
+        h.className = "falling-heart";
+        h.textContent = glyphs[i % glyphs.length];
+        h.style.left = `${Math.random() * 100}vw`;
+        h.style.setProperty("--h-size", `${14 + Math.random() * 12}px`);
+        h.style.setProperty("--h-dur", `${8 + Math.random() * 7}s`);
+        h.style.setProperty("--h-delay", `${Math.random() * 6}s`);
+        h.style.setProperty("--h-drift", `${(Math.random() - 0.5) * 80}px`);
+        heartsLayer.appendChild(h);
+      }
+    }
+
+    function startMusicOnDismiss() {
+      bgMusic.currentTime = 0;
+      bgMusic.play().catch(() => {});
+      audioToggle.style.display = "block";
+      audioToggle.textContent = "🔊 Muzika";
+    }
+
+    function spawnRoses() {
+      const total = 95;
+      const roses = ["🌹", "🥀", "🌹", "🌷"];
+
+      for (let i = 0; i < total; i++) {
+        setTimeout(() => {
+          const el = document.createElement("span");
+          el.className = "rose";
+          el.textContent = roses[i % roses.length];
+
+          const x = Math.random() * 100;
+          const y = Math.random() * 100;
+          const size = 34 + Math.random() * 58;
+          const dx = (Math.random() - 0.5) * 150;
+          const dy = 45 + Math.random() * 145;
+          const dur = 1.9 + Math.random() * 1.4;
+
+          el.style.left = `${x}vw`;
+          el.style.top = `${y}vh`;
+          el.style.setProperty("--size", `${size}px`);
+          el.style.setProperty("--dx", `${dx}px`);
+          el.style.setProperty("--dy", `${dy}px`);
+          el.style.setProperty("--dur", `${dur}s`);
+          el.style.setProperty("--rot-start", `${-35 + Math.random() * 70}deg`);
+          el.style.setProperty("--rot-mid", `${-25 + Math.random() * 50}deg`);
+          el.style.setProperty("--rot-end", `${-45 + Math.random() * 90}deg`);
+
+          roseLayer.appendChild(el);
+        }, i * 22);
+      }
+
+      setTimeout(() => {
+        roseLayer.style.transition = "opacity 1.5s ease";
+        roseLayer.style.opacity = "0.2";
+      }, 2900);
+    }
+
+    spawnGentleHearts();
+
+    unlockForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = codeInput.value.trim().toLowerCase();
+
+      if (entered === SECRET_CODE) {
+        errorMsg.innerHTML = "";
+        lockScreen.classList.add("dismissed");
+        startMusicOnDismiss();
+        spawnRoses();
+        giftContent.classList.add("visible");
+      } else {
+        errorMsg.innerHTML = `
+          <span class="laugh-emojis">😂😂😂</span>
+          <span>Lozinka je baby shark 😂</span>
+        `;
+        lockCard.classList.remove("shake");
+        void lockCard.offsetWidth;
+        lockCard.classList.add("shake");
+      }
+    });
+
+    polaroids.forEach((card) => {
+      card.addEventListener("click", () => {
+        polaroids.forEach((p) => p.classList.remove("active"));
+        topZ += 1;
+        card.style.zIndex = topZ;
+        card.classList.add("active");
+      });
+    });
+
+    goPhotosBtn.addEventListener("click", () => {
+      giftContent.classList.add("page-hidden");
+      photosPage.classList.remove("page-hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    backLetterBtn.addEventListener("click", () => {
+      photosPage.classList.add("page-hidden");
+      giftContent.classList.remove("page-hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    openSongBtn.addEventListener("click", () => {
+      songBox.classList.toggle("open");
+    });
+
+    audioToggle.addEventListener("click", () => {
+      if (bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+        audioToggle.textContent = "🔊 Muzika";
+      } else {
+        bgMusic.pause();
+        audioToggle.textContent = "🔇 Pauza";
+      }
+    });
+  </script>
+</body>
+</html>
